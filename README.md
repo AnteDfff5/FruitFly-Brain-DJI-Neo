@@ -1,7 +1,23 @@
-# FruitFly-DJI-Neo-Brain
+<h1 align="center">FruitFly-DJI-Neo-Brain</h1>
 
-**A real fruit fly brain flies a DJI Neo.** 7,818 neurons from the male fruit fly connectome (MCNS v1.0),
-simulated as spiking neurons, look through the drone's camera and decide what to do:
+<p align="center"><b>A real fruit fly brain flies a DJI Neo.</b><br>
+7,818 neurons from the male fruit fly connectome (MCNS v1.0), simulated as spiking neurons,<br>
+look through the drone's camera and decide what to do.</p>
+
+<p align="center">
+<a href="#3-try-it-without-a-drone"><b>Try it without a drone</b></a> &nbsp;·&nbsp;
+<a href="#4-set-up-the-dji-neo-once">Set up the Neo</a> &nbsp;·&nbsp;
+<a href="#9-how-it-works">How it works</a> &nbsp;·&nbsp;
+<a href="#10-findings">Findings</a> &nbsp;·&nbsp;
+<a href="#12-credits-and-licence">Credits</a>
+</p>
+
+![a drone in a simulated forest follows a red ball, steers around trees and dodges a swatter, next to the glowing neurons of its brain](docs/pictures/hero.webp)
+
+*One flight in the simulator and the brain that flew it, at the same moment: the neurons that glow have just fired.
+The drone here is the Mavic 2 Pro model that comes with the simulator; the real one is a DJI Neo.*
+
+What it does:
 
 - **explore** like a fly: hold a direction for a while, then pick a new one,
 - **steer around** trees and walls,
@@ -10,18 +26,7 @@ simulated as spiking neurons, look through the drone's camera and decide what to
 - **land when it wants** (its landing neuron), and
 - **fly home** when you press **H**.
 
-```
-camera -> eyes (our code) -> fly brain (7,818 spiking neurons) -> nerve cord (our code) -> drone sticks
-          red fruit,          LC10, LPLC1, LC4/LPLC2, LPLC4, PFL3   DNa02, DNp06, DNp04,     forward, sideways,
-          things growing      -> ... -> descending neurons, TTMn     TTMn, DNp07              up/down, turn
-```
-
 The program is called **flyfly**. It also flies a drone in a simulator (Webots) and a Ryze/DJI Tello.
-
-Made by [AnteDfff5](https://github.com/AnteDfff5) together with Claude, Anthropic's AI: the ideas, the drone
-and the real flights on one side, much of the code and the simulator testing on the other.
-
-![the flyfly app](docs/app.jpg)
 
 > **Experimental. Read this before you fly.**
 > - This is a research toy, not a product. It works well in the simulator; on a real DJI Neo it flies and
@@ -31,6 +36,28 @@ and the real flights on one side, much of the code and the simulator testing on 
 > - **Keep the phone in your hand.** Touch a joystick on the phone and flyfly lets go at once.
 > - Fly in an open space, away from people, and follow your local drone rules. You are responsible for
 >   your flights.
+
+### From the camera to the drone, 20 times a second
+
+![the drone's picture, then the neurons it drives, the brain in between and the neurons that steer](docs/pictures/signal.png)
+
+*Our code tells the fly's eye neurons what is red and what is coming closer. The brain works out where to turn and
+when to escape. A few of its neurons are read out and moved to the drone's sticks. More in
+[How it works](#9-how-it-works).*
+
+### The wiring matters
+
+![bars: crashes 6, 11 and 41, red balls reached 97, 72 and 0 percent, distance from home 0.6, 0.6 and 12.6 metres](docs/pictures/results.png)
+
+*The same flights with the fly's brain, with a few hand-written rules instead, and with the same neurons connected at
+random. Simulator, a few flights each: clear differences, not statistics. More in [Findings](#10-findings).*
+
+### The app
+
+![the flyfly app](docs/app.jpg)
+
+Made by [AnteDfff5](https://github.com/AnteDfff5) together with Claude, Anthropic's AI: the ideas, the drone
+and the real flights on one side, much of the code and the simulator testing on the other.
 
 ## Contents
 
@@ -205,6 +232,35 @@ and the distance DJI Fly showed.
 
 ## 9. How it works
 
+```
+camera -> eyes (our code) -> fly brain (7,818 spiking neurons) -> nerve cord (our code) -> drone sticks
+          red fruit,          LC10, LPLC1, LC4/LPLC2, LPLC4, PFL3   DNa02, DNp06, DNp04,     forward, sideways,
+          things growing      -> ... -> descending neurons, TTMn     TTMn, DNp07              up/down, turn
+```
+
+**The brain is from a real fly.** Scientists scanned the whole brain and nerve cord of one male fly with an electron
+microscope, layer by layer, and followed the cells from layer to layer:
+
+![a grey electron microscope picture in which the cells get their colours from left to right](docs/pictures/scan.jpg)
+
+*A small piece of that scan. On the left as the microscope saw it, on the right with the cells coloured in.*
+
+flyfly uses 7,818 of these neurons and the 855,134 connections between them. One of them, close up:
+
+![the neuron DNa02 lit up in the brain, and its voltage jumping when it fires](docs/pictures/neuron.webp)
+
+*DNa02 on the left side turns the drone left. 763 other neurons are connected to it: the yellow ones push it, the
+blue ones hold it back. When the push brings its voltage to -45 mV it fires, and starts again.*
+
+**All of it together, once:**
+
+![one step: camera, eyes, brain, nerve cord](docs/pictures/one_step.png)
+
+*One real step from a simulator flight. The red ball is left of the middle, so the fruit neurons ask for a left
+turn (DNa02 left, 20 Hz). But a trunk on the left is getting bigger, and the obstacle neuron on that side fires
+at 140 Hz (DNp06 left). Obstacles come before fruit in `cord.py`, so the drone brakes and turns right. About two
+seconds later the obstacle neuron is quiet and it has turned back to the ball.*
+
 **The fly brain:** spiking neurons (leaky integrate-and-fire), wiring from MCNS v1.0, neuron model and
 constants from Shiu et al. 2024 (*Nature*). It makes these decisions:
 
@@ -233,12 +289,36 @@ to the landing pathway (real neurons are never silent) makes it decide to land n
 every neuron on a path of at most 3 strong connections from the camera-driven neurons to the ones we read.
 `tools/neo_in_sim.py` flies a pretend DJI Neo (pretend phone, same pictures and touches) in the simulator.
 
+In the simulator it looks like this. The left half is the drone's camera, the right half is the brain:
+
+![a swatter comes from the left, the drone turns right](docs/pictures/swat_dodge.gif)
+
+*It is following the ball when a grey swatter flies in from the left. The orange bar under the picture (how fast
+the left side grows) fills up, the obstacle neurons on the left fire, and it turns right, out of the way.*
+
 ## 10. Findings
 
 What we found while building and testing flyfly. Simulator results are automatic 5-minute flights in the
 simulated forest (trees, saplings, bushes, a swatter every 15-30 s, a red ball every 25-40 s, then "go home");
 a seed fixes each flight, so controllers and settings are compared on the same flights. They are a few flights
 each (6-10): clear differences, not statistics. Real-drone findings come from flights with one DJI Neo.
+
+### How it got here
+
+![timeline from the first attempt to the measured Neo](docs/pictures/history.png)
+
+The first attempt was the obvious one: take the **whole** brain (139,255 neurons, FlyWire FAFB) and let it fly
+through a forest of grey pillars. It worked, but it taught us mostly what not to do:
+
+![the first attempt: grey pillars, flight paths and crashes](docs/pictures/attempt1.png)
+
+- **It was about 6 times slower than real time**, so it could never fly a real drone. The slice used now keeps only
+  neurons on the paths that matter (7,818) and runs about 5 times *faster* than real time.
+- **A few lines of code flew just as well** (bottom two bars: 0 of 20 crashes both). The software in front of the
+  brain had already worked out "something is coming, on the left", so the brain only passed it on. Now the brain
+  makes the decisions, and every test is also flown with shuffled wiring and with no brain at all.
+- **Sometimes the whole brain caught fire** and never stopped, see
+  [Lessons about modelling a brain](#lessons-about-modelling-a-brain).
 
 ### The fly's own wiring does the work
 
@@ -255,11 +335,15 @@ inhibiting ones, so every neuron keeps how many connections it sends and receive
 shuffles). With its real wiring the fly crashes far less, follows the fruit and finds home; shuffled, it
 cannot. The shuffled brains also fail 9 of the 10 brain checks below.
 
-![flight paths: fly brain, shuffled wiring, no brain](docs/compare_maps.png)
+![flight paths from above: the fly's own wiring, no brain, shuffled wiring](docs/pictures/maps.png)
 
-*Seed 0 flight paths from an earlier run. Left: fly brain. Middle: shuffled wiring. Right: no brain.*
+*The first of the six flights (seed 0), from above. White dot: home, crosses: crashes; after a crash it starts at home
+again. Green: tree crowns. With its own wiring it explores and turns away from trees, with shuffled wiring it
+flies long curves and runs into them.*
 
 ### Switching neurons off breaks what biology predicts
+
+![bars: obstacle neurons off, 5 to 21 crashes; fruit neurons off, 96 to 54 percent of the balls; giant fibre off, 0.5 to 0 jumps a minute](docs/pictures/lesions.png)
 
 Same flights, against the intact brain (in brackets):
 
@@ -282,6 +366,18 @@ Same flights, against the intact brain (in brackets):
 | goal to the right (PFL3 left) | DNa02 right (crossed: turn right) | 41 Hz |
 
 None of these were tuned into the wiring: they are the fly's own connections between those neurons.
+
+![four inputs, the brain regions that light up and the output neurons](docs/pictures/brain_pathways.png)
+
+*Four of these checks as pictures. Regions get brighter the more their neurons fire. The left eye is on the left,
+as seen from behind the fly.*
+
+The same swat, one millisecond at a time:
+
+![every spike of one swat, from the eye to the jump motor neuron](docs/pictures/swat_spikes.png)
+
+*Every dot is one spike. The input starts at 0 ms, the giant fibre fires its first spike after 6 ms and the jump
+motor neuron follows after 23 ms. 165 camera-driven neurons are enough to make 794 others fire.*
 
 ### The fly's compass can steer, but did not fly better
 
@@ -308,6 +404,14 @@ neurons. It is built in and off (`compass = true` under `[explore]`).
   went on after the stimulus stopped. In real flies these regions are held down by graded, non-spiking
   inhibition (such as the single APL neuron), which simple point neurons cannot copy; a lower synapse strength
   (0.18 instead of 0.275) stopped it. The smaller MCNS slice used now runs at the published strength.
+
+  ![the whole brain at two synapse strengths: on the left it lights up and stays on, on the right it goes quiet](docs/pictures/seizure.webp)
+
+  *The first attempt again, all 139,255 neurons, slowed down. Something coming closer is shown for 0.3 s (grey area).
+  At 0.275 the activity jumps to about 6,600 neurons every 10 ms and stays there, like a seizure. At 0.18 it is quiet
+  again as soon as the picture is gone. The loose piece on the right is real: that part of the eye had come off a
+  little in the brain that was scanned.*
+
 - **Feedback onto the camera-driven neurons caused runaway activity:** they are driven by the camera only.
 - **How the input is fed in matters for flying, not for the checks.** Feeding camera input straight into the
   voltage, as the published model does, gave the same brain outputs but 7 crashes against 3 in the first
@@ -322,6 +426,12 @@ neurons. It is built in and off (`compass = true` under `[explore]`).
   late, because a trunk filled only part of a wide patch. 12 x 4 narrow patches see a trunk 2-3 m away:
   crashes 9 -> 3 in 5 flights (explored 153 -> 135 m²). Indoors they made it turn on the spot (walls and
   furniture everywhere), so indoors keeps wide ones.
+
+  ![the same tree seen with wide and with narrow patches](docs/pictures/looming_patches.png)
+
+  *The same camera picture both times, with a trunk 2.5 m ahead. In a wide patch the trunk is averaged with the
+  grass next to it and the signal stays under the 0.6 needed for a turn. A narrow patch is nearly all trunk.*
+
 - **Backing up blind:** the camera looks forward, and many crashes happened while braking backwards.
   Limiting it outdoors: crashes 6 and 6 in 6 flights, swats dodged 20 -> 28 of 66, crashes while reversing
   3 -> 1. Indoors the same limit made it worse (24 crashes in 8 flights against 16): walls are close and it
@@ -335,6 +445,12 @@ neurons. It is built in and off (`compass = true` under `[explore]`).
 - **A wrong camera angle makes it sway.** The picture's turn is used to tell turning from approaching; with
   106° set and 74° real, every turn looked like an obstacle on that side, so the fly turned back, and back
   again. Measured, it flies calmly.
+
+  ![what a wrong camera angle does to the obstacle signal in a turn](docs/pictures/camera_angle.png)
+
+  *The camera only turns here, nothing comes closer, so the right answer is zero. With 106° in the settings
+  flyfly sees an obstacle that isn't there. With the measured 74° it sees almost nothing.*
+
 - **The real stick speeds matter:** 6 m/s assumed at full stick, 4.5 real, and it flew slower than the fly
   wanted.
 - **Among branches it really is dodging all the time:** it starts avoiding about 3.3 s before it would hit
@@ -346,6 +462,23 @@ neurons. It is built in and off (`compass = true` under `[explore]`).
   late. Pressing it on a guess caused a take-off when landing was wanted; flyfly now looks at the screen first.
 
 ### Tricks for a drone without an SDK
+
+DJI has no developer kit for the Neo, so flyfly does what a person does: look at the phone and move two fingers.
+
+![laptop, phone and drone, and the 32 bytes of one touch](docs/pictures/phone_loop.png)
+
+*Everything goes through the phone. Moving one finger is one 32-byte message to scrcpy's phone part; the orange
+bytes are which finger and where.*
+
+![the drone's picture with two joysticks that move by themselves](docs/pictures/sticks.webp)
+
+*What that looks like: nobody touches the joysticks, the brain moves them. A test picture from the simulator, not from
+DJI Fly.*
+
+![learning digits from the timer, reading the height, seeing the joysticks](docs/pictures/reading_the_screen.png)
+
+*Real DJI Fly text (from the test data in `tests/`). Digits not seen yet are marked "?": flyfly does not guess,
+it waits until the timer has shown them.*
 
 - **Telemetry from the screen:** flyfly learns DJI Fly's digits by itself from the flight timer counting
   0, 1, 2, ... 9 in the first 10-20 s, then reads height and distance from home off the screen. It checks
@@ -385,13 +518,22 @@ neurons: [docs/forest_flight.mp4](docs/forest_flight.mp4).
 
 flyfly was made by AnteDfff5 working together with Claude (Anthropic). Its code: MIT licence (`LICENSE`).
 
-- Male CNS connectome v1.0: Janelia FlyEM, Cambridge Connectomics Group, Google Research;
-  https://male-cns.janelia.org, CC-BY 4.0 (the brain file and the brain picture are made from it).
-  Brain picture colours after the FlyWire Neuropil Guide (flywire.ai).
+- Male CNS connectome v1.0: HHMI Janelia FlyEM, University of Cambridge, MRC Laboratory of Molecular Biology,
+  Google Research; https://male-cns.janelia.org, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Berg et al. 2026, *Cell*, [10.1016/j.cell.2026.08.015](https://doi.org/10.1016/j.cell.2026.08.015).
+  The brain file, the brain pictures and the electron microscope picture are made from it (coloured, cut to size).
+  Colours of the brain regions after the FlyWire Neuropil Guide (flywire.ai).
 - Neuron model: Shiu et al. 2024, *A Drosophila computational brain model reveals sensorimotor processing*,
   Nature.
-- The earlier whole-brain version (findings above) used the FlyWire FAFB v783 connectome: Dorkenwald et al.
-  2024 and Schlegel et al. 2024, *Nature*; see the [FlyWire citation guidelines](https://codex.flywire.ai).
+- DNa02 as a steering neuron: Rayshubskiy et al., *eLife*, [102230](https://elifesciences.org/articles/102230).
+- The earlier whole-brain version (findings above) used the FlyWire FAFB v783 connectome: The FlyWire Consortium,
+  Dorkenwald et al. 2024, Schlegel et al. 2024 and Matsliah et al. 2024, *Nature*; scan: Zheng et al. 2018, *Cell*;
+  synapses: Buhmann et al. 2021, Heinrich et al. 2018; transmitters: Eckstein et al. 2024, *Cell*; see the
+  [FlyWire citation guidelines](https://codex.flywire.ai). This data is CC BY-NC 4.0, so
+  `docs/pictures/seizure.webp`, which is drawn from it, is **not for commercial use**.
+- Simulator pictures: made with [Webots](https://cyberbotics.com) by Cyberbotics (Apache-2.0). Its Mavic 2 Pro model
+  is copyright Cyberbotics, licensed for use with Webots.
+- Font in the pictures: JetBrains Mono (SIL Open Font License).
 - House world: based on the Webots sample apartment (Cyberbotics, Apache-2.0).
 - Phone mirroring and touches: scrcpy server v3.3.4 (Genymobile, Apache-2.0), unmodified, in `third_party/`.
 
