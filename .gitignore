@@ -10,3 +10,7 @@ neo_layout.json
 flyfly_prefs.json
 dji_digits.npz
 results/
+captures/
+*.pcap
+*.pcapng
+*.btsnoop
