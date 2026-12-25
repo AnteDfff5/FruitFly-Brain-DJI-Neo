@@ -29,8 +29,8 @@ What it does:
 The program is called **flyfly**. It also flies a drone in a simulator (Webots) and a Ryze/DJI Tello.
 
 > **Experimental. Read this before you fly.**
-> - This is a research toy, not a product. It works well in the simulator; on a real DJI Neo it flies and
->   dodges, but going home and following fruit are still being tested.
+> - This is a research toy, not a product. It works well in the simulator, and a real DJI Neo flies
+>   well with it: it wanders around, dodges and flies home. Following fruit is still being tested there.
 > - DJI has no developer kit for the Neo. flyfly moves the on-screen joysticks of the DJI Fly app with
 >   simulated fingers. This is not supported by DJI; this project is not affiliated with DJI.
 > - **Keep the phone in your hand.** Touch a joystick on the phone and flyfly lets go at once.
@@ -285,6 +285,13 @@ to the landing pathway (real neurons are never silent) makes it decide to land n
   with the open-source [scrcpy](https://github.com/Genymobile/scrcpy) phone part, reading DJI Fly's numbers).
 - `flyfly/sim.py`, `flyfly/drone.py`: the Webots drone and the Tello.
 
+**What the model leaves out:**
+- Dopamine, serotonin and octopamine, which change slowly how the whole brain reacts.
+- The shape of each neuron: here it is one point with one voltage that fires or does not. Real neurons can also
+  send weaker, graded signals.
+- The brain's feedback onto the neurons the camera drives, and the wing motor neurons (both tried, see
+  [Lessons about modelling a brain](#lessons-about-modelling-a-brain)).
+
 `tools/make_brain.py` rebuilds the brain file from the public connectome (downloads ~565 MB):
 every neuron on a path of at most 3 strong connections from the camera-driven neurons to the ones we read.
 `tools/neo_in_sim.py` flies a pretend DJI Neo (pretend phone, same pictures and touches) in the simulator.
@@ -379,6 +386,25 @@ The same swat, one millisecond at a time:
 *Every dot is one spike. The input starts at 0 ms, the giant fibre fires its first spike after 6 ms and the jump
 motor neuron follows after 23 ms. 165 camera-driven neurons are enough to make 794 others fire.*
 
+### The wiring tells front from behind
+
+Every looming neuron watches its own part of the world. Drive only those that look forward and DNp02 fires most;
+drive only those that look back and DNp11 does:
+
+![bars: from the front DNp02 fires at 183 and 187 Hz and DNp11 at 2 and 73; from behind DNp02 at 99 and 113 and DNp11 at 225 and 210](docs/pictures/front_behind.png)
+
+*A third of one eye's looming neurons (LC4 and LPLC2) driven at 100 Hz, average of 3 runs. The light area is where they
+look, seen from above; the arrow is the fly.*
+
+This was found in another fly by [Dombrovski et al. 2023](https://doi.org/10.1038/s41586-022-05562-8)
+(*Nature*): LC4 neurons that look forward connect more to DNp02, those that look back more to DNp11. In real flies
+DNp11 makes the jump go forward, DNp02 together with DNp04 mostly backward. The brain here comes from a different fly
+and its wiring does the same.
+
+flyfly does not use this yet: it drives all looming neurons of one side together and always backs off, and a camera
+that looks forward never sees what comes from behind. Where each neuron looks is worked out from the wiring
+(`eye_columns` in `tools/make_brain.py`) and is approximate.
+
 ### The fly's compass can steer, but did not fly better
 
 Heading as a bump of activity on the compass neurons (EPG), the goal as a bump on the goal neurons (FC2),
@@ -439,6 +465,13 @@ neurons. It is built in and off (`compass = true` under `[explore]`).
 - **Speed:** 0.5 m/s: 1 crash in 8 flights but 30 % less explored; 0.9 m/s: twice the crashes (14 against 7)
   for 12 % more. 0.7 stays.
 - **Landing by itself** (its landing neuron): 4 landings in 5 minutes, a third less explored.
+- **The Neo's lowest height:** 1.3 m. 4 crashes in 8 flights of the pretend Neo, against 8 with 0.8 m. At 1.6 m it was
+  8 again, so part of it is luck.
+
+![bars: crashes by flying speed, by indoor tricks and by lowest height, with the chosen setting marked](docs/pictures/settings.png)
+
+*How the settings were chosen: one night, 196 automatic flights. Orange is what flyfly uses. The slowest speed crashes
+least but explores 30 % less. "Wall memory": it remembers a plain wall while it backs away from it.*
 
 ### Lessons from the real DJI Neo
 
@@ -492,6 +525,12 @@ it waits until the timer has shown them.*
 - **Home from a distance and the turning:** DJI Fly shows only how far home is. Turning measured from the
   picture plus the commanded motion give the direction (a small Kalman filter): in the simulator it ended
   3-4 m from home, against 23 m when only adding up its own commands.
+
+  ![dots: where each flight ended; 8 to 35 metres from home by adding up commands, 1 to 18 with the measured turning, 0 to 6 with the distance too](docs/pictures/way_home.png)
+
+  *Every dot is one simulator flight, 8 in each row. In the last row the pretend Neo also flies a little higher (at
+  least 1.3 m).*
+
 - **A frozen picture:** between two mirrored screens, 0 % of the patterned pixels change when DJI Fly's
   picture is frozen, about 9 % from camera noise alone and 50 % from a 1-pixel drift.
 
@@ -514,6 +553,18 @@ neurons: [docs/forest_flight.mp4](docs/forest_flight.mp4).
 - Do not count on DJI's Return-to-Home when the Neo is flown from the phone alone.
 - **Tello** (`uv run flyfly drone`, Wi-Fi + Python SDK) is tested against a fake drone and the simulator only.
 
+### What could come next
+
+Ideas, none of them built yet:
+
+- **Drive each eye neuron by where it looks**, so the brain itself tells what is in front from what is beside it
+  ([why](#the-wiring-tells-front-from-behind)). The catch: only about 22 of the left eye's 165 looming neurons look into
+  the Neo's picture, so every drive strength has to be found again.
+- **Look around** with quick turns left and right, as flies do, to see what is beside it before flying sideways.
+- **Take off again** on the Neo after the fly has landed by itself.
+- **In the app:** a map of the flight, and "same flight again" for the simulator.
+- **A small distance sensor** for plain walls, which a camera alone hardly sees.
+
 ## 12. Credits and licence
 
 flyfly was made by AnteDfff5 working together with Claude (Anthropic). Its code: MIT licence (`LICENSE`).
@@ -526,6 +577,8 @@ flyfly was made by AnteDfff5 working together with Claude (Anthropic). Its code:
 - Neuron model: Shiu et al. 2024, *A Drosophila computational brain model reveals sensorimotor processing*,
   Nature.
 - DNa02 as a steering neuron: Rayshubskiy et al., *eLife*, [102230](https://elifesciences.org/articles/102230).
+- DNp02 and DNp11, front and behind: Dombrovski et al. 2023, *Synaptic gradients transform object location to action*,
+  Nature, [10.1038/s41586-022-05562-8](https://doi.org/10.1038/s41586-022-05562-8).
 - The earlier whole-brain version (findings above) used the FlyWire FAFB v783 connectome: The FlyWire Consortium,
   Dorkenwald et al. 2024, Schlegel et al. 2024 and Matsliah et al. 2024, *Nature*; scan: Zheng et al. 2018, *Cell*;
   synapses: Buhmann et al. 2021, Heinrich et al. 2018; transmitters: Eckstein et al. 2024, *Cell*; see the
